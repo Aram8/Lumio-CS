@@ -55,8 +55,12 @@
             <!-- Contact Form -->
             <div class="form-container">
                 <h2>Send us a message</h2>
-                <!-- NOTE: Replace 'YOUR_FORM_ID' with your actual Formspree ID (e.g., https://formspree.io/f/xyz...) or use another service like Web3Forms -->
-                <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST" id="contact-form">
+                <!-- Web3Forms Integration -->
+                <form action="https://api.web3forms.com/submit" method="POST" id="contact-form">
+                    <!-- TODO: Replace with your Web3Forms Access Key -->
+                    <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_ACCESS_KEY_HERE">
+                    <input type="hidden" name="subject" value="New Contact from Lumio Academy Coming Soon Page">
+                    
                     <div class="input-row">
                         <div class="input-group">
                             <input type="text" name="name" id="name" required placeholder=" ">
