@@ -2,10 +2,10 @@
     --bg-color: #ffffff;
     --text-main: #1a1b25;
     --text-muted: #6b7280;
-    --primary: #6366f1; /* Vibrant Indigo */
-    --primary-hover: #4f46e5;
-    --secondary: #ec4899; /* Playful Pink */
-    --accent: #f59e0b; /* Sunny Yellow */
+    --primary: #1e3a8a; /* Darker Blue */
+    --primary-hover: #172554;
+    --secondary: #eab308; /* Yellow */
+    --accent: #facc15; /* Bright Yellow */
     --surface: #ffffff;
     --surface-hover: #f9fafb;
     --border: #e5e7eb;
@@ -178,12 +178,12 @@ body {
 }
 
 .phone-icon {
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(30, 58, 138, 0.1);
     color: var(--primary);
 }
 
 .email-icon {
-    background: rgba(236, 72, 153, 0.1);
+    background: rgba(234, 179, 8, 0.1);
     color: var(--secondary);
 }
 
@@ -285,7 +285,7 @@ body {
 .input-group textarea:not(:placeholder-shown) {
     background: var(--surface);
     border-color: var(--primary);
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
 }
 
 .input-group input:focus + label,
@@ -320,7 +320,7 @@ body {
 .submit-btn:hover {
     background: var(--primary);
     transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 10px 20px rgba(30, 58, 138, 0.2);
 }
 
 .submit-btn:active {
