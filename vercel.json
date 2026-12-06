@@ -1,11 +1,22 @@
 {
+  "buildCommand": "node build.js",
+  "outputDirectory": "public",
   "cleanUrls": true,
+  "functions": {
+    "api/admin.js": { "includeFiles": "lib/**", "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/:k([a-f0-9]{16})", "destination": "/api/admin?p=page&k=:k" },
+    { "source": "/api/admin/:path*", "destination": "/api/admin?p=:path*" },
+    { "source": "/media/:name", "destination": "/api/admin?p=file/:name" }
+  ],
+  "git": {
+    "deploymentEnabled": { "site-draft": false }
+  },
   "headers": [
     {
       "source": "/media/(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
       "source": "/(.*)",

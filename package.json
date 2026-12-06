@@ -2,7 +2,7 @@
   "name": "lumio-academy",
   "version": "1.0.0",
   "private": true,
-  "description": "Lumio Academy website - local admin + static publishing",
+  "description": "Lumio Academy website - online admin + static build",
   "engines": {
     "node": ">=20.12"
   },
@@ -10,6 +10,7 @@
     "node-html-parser": "^7.0.1"
   },
   "scripts": {
-    "admin": "node admin/server.js"
+    "admin": "node admin/server.js",
+    "build": "node build.js"
   }
 }

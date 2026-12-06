@@ -158,7 +158,7 @@ function shell() {
       el('div', { style: 'display:flex;align-items:center;gap:14px;flex-wrap:wrap' },
         (pubMsg = el('span', { style: 'font-size:.85rem' })),
         (pubBtn = el('button', { textContent: 'Publish to website', style: 'background:#A9833E;border-color:#A9833E', onclick: publishSite })),
-        el('a', { href: '/', target: '_blank', textContent: 'Preview ↗', style: 'color:#fff;font-size:.9rem' }),
+        el('a', { href: '/api/admin/preview', target: '_blank', textContent: 'Preview ↗', style: 'color:#fff;font-size:.9rem' }),
         el('a', { href: 'https://www.lumioacademy.am/', target: '_blank', textContent: 'Live site ↗', style: 'color:#fff;font-size:.9rem' }),
         el('button', { className: 'ghost', textContent: 'Sign out', onclick: async () => { await api('/api/admin/logout', { method: 'POST' }); showLogin(); } }))),
     el('div', { className: 'tabs' }, tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
@@ -198,7 +198,7 @@ async function renderEditor() {
     } catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
     saveBtn.disabled = false;
   }
-  const savebar = el('div', { className: 'savebar' }, saveBtn, el('a', { href: '/', target: '_blank', textContent: 'Open site ↗' }), status);
+  const savebar = el('div', { className: 'savebar' }, saveBtn, el('a', { href: '/api/admin/preview', target: '_blank', textContent: 'Preview ↗' }), status);
 
   if (tab === 'links') {
     const box = el('main', {}, el('p', { className: 'hint', textContent: 'These are used in the website footer. Leave Instagram or Facebook empty to hide that link.' }));
@@ -262,7 +262,7 @@ function saveBar(onSave, label) {
     catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
     btn.disabled = false;
   };
-  return { node: el('div', { className: 'savebar' }, btn, el('a', { href: '/', target: '_blank', textContent: 'Open site ↗' }), status), setStatus, mark: () => { dirty = true; setStatus('Unsaved changes'); } };
+  return { node: el('div', { className: 'savebar' }, btn, el('a', { href: '/api/admin/preview', target: '_blank', textContent: 'Preview ↗' }), status), setStatus, mark: () => { dirty = true; setStatus('Unsaved changes'); } };
 }
 function l3Fields(obj, mark, opts = {}) {
   const wrap = el('div', { className: 'l3' });
@@ -302,6 +302,7 @@ async function uploadFile(file) {
   if (r.status === 401) { showLogin(); throw new Error('auth'); }
   let d = {}; try { d = await r.json(); } catch (_) {}
   if (!r.ok || !d.ok) throw new Error(d.error || 'Upload failed');
+  refreshStatus();
   return d;
 }
 const mediaTag = (m, cls) => m.kind === 'video' ? el('video', { className: cls, src: m.url, muted: true, preload: 'metadata' }) : el('img', { className: cls, src: m.url, loading: 'lazy', alt: '' });
@@ -442,7 +443,7 @@ async function renderMedia() {
     const list = data.media || [];
     grid.replaceChildren(...(list.length ? list.map(m => el('div', { className: 'tile' }, mediaTag(m, 'pv'),
       el('div', { className: 'meta2' }, el('span', { textContent: (m.size / 1048576 >= 1 ? (m.size / 1048576).toFixed(1) + ' MB' : Math.round(m.size / 1024) + ' KB') }),
-        el('button', { className: 'mini', textContent: 'Delete', style: 'color:#a12', onclick: async () => { if (confirm('Delete this file? Slides or sections using it will lose it.')) { await api('/api/admin/media/' + m.name, { method: 'DELETE' }); load2(); } } })))) : [el('div', { className: 'empty', textContent: 'No files yet.' })]));
+        el('button', { className: 'mini', textContent: 'Delete', style: 'color:#a12', onclick: async () => { if (confirm('Delete this file? Slides or sections using it will lose it.')) { await api('/api/admin/media/' + m.name, { method: 'DELETE' }); refreshStatus(); load2(); } } })))) : [el('div', { className: 'empty', textContent: 'No files yet.' })]));
   }
   load2();
 }
