@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Lumio Admin</title>
+<style>
+  :root{ --navy:#0F1F38; --brass:#A9833E; --line:#E3E0D6; --bg:#F6F5F1; --slate:#5A6678; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--navy); }
+  header{ display:flex; justify-content:space-between; align-items:center; padding:16px 24px; background:var(--navy); color:#fff; gap:12px; flex-wrap:wrap; }
+  header h1{ font-size:1.05rem; margin:0; font-weight:600; letter-spacing:.02em; }
+  main{ max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
+  .login{ max-width:340px; margin:80px auto; background:#fff; border:1px solid var(--line); padding:28px; border-radius:6px; }
+  input,select,button{ font:inherit; }
+  input[type=password]{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:4px; margin:10px 0 14px; }
+  button{ cursor:pointer; border:1px solid var(--navy); background:var(--navy); color:#fff; padding:9px 16px; border-radius:4px; }
+  button.ghost{ background:transparent; color:var(--navy); }
+  header button.ghost{ color:#fff; border-color:rgba(255,255,255,.5); }
+  button.danger{ background:#fff; color:#a12; border-color:#d9b5b5; padding:6px 10px; }
+  .bar{ display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+  .bar select{ padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .count{ color:var(--slate); font-size:.9rem; margin-left:auto; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:6px; padding:16px 18px; margin-bottom:12px; }
+  .card.new{ border-left:4px solid var(--brass); }
+  .top{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .name{ font-weight:600; font-size:1.05rem; }
+  .tag{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; padding:2px 8px; border-radius:10px; background:#EDEBE3; color:var(--slate); }
+  .tag.booking{ background:#F3E7CB; color:#7a5a1a; }
+  .time{ margin-left:auto; color:var(--slate); font-size:.82rem; }
+  .meta{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:6px 18px; margin:10px 0; font-size:.92rem; }
+  .meta span{ color:var(--slate); }
+  .msg{ white-space:pre-wrap; background:#FAF9F5; border:1px solid var(--line); padding:10px 12px; border-radius:4px; font-size:.92rem; margin:8px 0; }
+  .actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .actions select{ padding:6px 8px; border:1px solid var(--line); border-radius:4px; }
+  a{ color:var(--navy); }
+  .err{ color:#a12; min-height:1.2em; font-size:.9rem; }
+  .empty{ text-align:center; color:var(--slate); padding:50px 0; }
+
+  .tabs{ display:flex; gap:4px; padding:0 24px; background:var(--navy); }
+  .tabs button{ background:transparent; border:none; color:rgba(255,255,255,.65); padding:12px 18px; border-radius:0; border-bottom:3px solid transparent; }
+  .tabs button.on{ color:#fff; border-bottom-color:var(--brass); }
+  .hint{ color:var(--slate); font-size:.88rem; margin:0 0 16px; }
+  details.sec{ background:#fff; border:1px solid var(--line); border-radius:6px; margin-bottom:12px; }
+  details.sec > summary{ cursor:pointer; padding:14px 18px; font-weight:600; list-style:none; display:flex; justify-content:space-between; gap:10px; }
+  details.sec > summary::-webkit-details-marker{ display:none; }
+  details.sec > summary small{ color:var(--slate); font-weight:400; }
+  .item{ padding:14px 18px; border-top:1px solid var(--line); }
+  .item .k{ font-family:ui-monospace,Menlo,monospace; font-size:.72rem; color:var(--slate); display:flex; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .langs{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .langs label{ display:block; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--slate); margin-bottom:3px; }
+  textarea,input.t{ width:100%; font:inherit; font-size:.9rem; padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--navy); resize:vertical; }
+  textarea.mod,input.t.mod{ border-color:var(--brass); background:#FBF6EA; }
+  .reset{ background:none; border:none; color:#7a5a1a; padding:0; font-size:.78rem; text-decoration:underline; cursor:pointer; visibility:hidden; }
+  .reset.show{ visibility:visible; }
+  .savebar{ position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 24px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; z-index:5; }
+  .savebar .msg2{ color:var(--slate); font-size:.9rem; }
+  .savebar .ok{ color:#2e7d4f; } .savebar .bad{ color:#a12; }
+  .linkrow{ background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px 18px; margin-bottom:12px; }
+  .linkrow label{ font-weight:600; display:block; margin-bottom:2px; }
+  .linkrow .h{ color:var(--slate); font-size:.82rem; margin-bottom:8px; }
+  .search{ width:100%; max-width:380px; padding:9px 12px; border:1px solid var(--line); border-radius:4px; margin-bottom:14px; font:inherit; }
+  @media (max-width:760px){ .langs{ grid-template-columns:1fr; } .tabs{ padding:0 8px; } .savebar{ padding:10px 12px; } }
+
+  .tabs{ overflow-x:auto; white-space:nowrap; }
+  .card2{ background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px 16px; margin-bottom:12px; }
+  .card2 .head{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .card2 .head .sp{ flex:1; }
+  .mini{ padding:5px 9px; font-size:.82rem; background:#fff; color:var(--navy); border:1px solid var(--line); }
+  .mini[disabled]{ opacity:.35; cursor:default; }
+  select.s, input.s{ padding:6px 8px; border:1px solid var(--line); border-radius:4px; background:#fff; font:inherit; font-size:.88rem; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:8px 0; font-size:.9rem; }
+  .row label.inl{ display:flex; gap:6px; align-items:center; }
+  .l3{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .l3 > div > b{ display:block; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--slate); font-weight:500; margin-bottom:3px; }
+  .l3 input.t, .l3 textarea{ margin-bottom:6px; }
+  .fl{ font-size:.78rem; color:var(--slate); margin:8px 0 3px; }
+  .thumb{ width:120px; height:80px; object-fit:cover; border-radius:3px; border:1px solid var(--line); background:#EDEBE3; display:block; }
+  .thumbs{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .tile{ background:#fff; border:1px solid var(--line); border-radius:5px; overflow:hidden; font-size:.78rem; }
+  .tile .pv{ width:100%; height:100px; object-fit:cover; display:block; background:#EDEBE3; cursor:pointer; }
+  .tile .meta2{ padding:6px 8px; display:flex; justify-content:space-between; gap:6px; align-items:center; color:var(--slate); }
+  .modal{ position:fixed; inset:0; background:rgba(8,16,30,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .modal .box{ background:var(--bg); border-radius:8px; width:min(860px,100%); max-height:88vh; display:flex; flex-direction:column; }
+  .modal .box .mh{ padding:14px 18px; display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--line); }
+  .modal .box .mb{ padding:16px 18px; overflow:auto; }
+  @media (max-width:760px){ .l3{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const app = document.getElementById('app');
+const el = (t, props = {}, ...kids) => { const n = document.createElement(t); Object.assign(n, props); kids.flat().forEach(k => n.append(k)); return n; };
+let all = [], filter = 'all', tab = 'requests';
+let CT = null; // content state: {sections, defaults, edits:{en:{},hy:{},ru:{}}, links, linkFields}
+let dirty = false;
+const LANGS = [['en', 'English'], ['hy', 'Հայերեն'], ['ru', 'Русский']];
+
+async function api(path, opts) {
+  const r = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  let data = {}; try { data = await r.json(); } catch (_) {}
+  if (r.status === 401 && !path.endsWith('/login')) { showLogin(); throw new Error('auth'); }
+  return { status: r.status, data };
+}
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function showLogin(msg) {
+  app.replaceChildren();
+  const err = el('div', { className: 'err', textContent: msg || '' });
+  const pw = el('input', { type: 'password', placeholder: 'Admin password', autocomplete: 'current-password' });
+  const go = async () => {
+    err.textContent = '';
+    try {
+      const { status, data } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: pw.value }) });
+      if (status === 200) start(); else err.textContent = data.error || 'Login failed';
+    } catch (e) { if (e.message !== 'auth') err.textContent = 'Cannot reach the server. Is it running?'; }
+  };
+  pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  app.append(el('div', { className: 'login' }, el('h2', { textContent: 'Lumio Admin', style: 'margin:0 0 6px' }), el('div', { textContent: 'Sign in to manage your site', style: 'color:#5A6678;font-size:.9rem' }), pw, err, el('button', { textContent: 'Sign in', onclick: go })));
+  pw.focus();
+}
+
+async function start() { await load(); }
+async function load() {
+  try {
+    const { data } = await api('/api/admin/requests');
+    all = data.requests || [];
+    shell();
+  } catch (e) { /* login shown */ }
+}
+
+function shell() {
+  app.replaceChildren();
+  const tabBtn = (id, label) => el('button', { className: tab === id ? 'on' : '', textContent: label, onclick: () => switchTab(id) });
+  app.append(
+    el('header', {}, el('h1', { textContent: 'Lumio Academy — Admin' }),
+      el('div', {}, el('a', { href: '/', target: '_blank', textContent: 'View site ↗', style: 'color:#fff;margin-right:14px;font-size:.9rem' }),
+        el('button', { className: 'ghost', textContent: 'Sign out', onclick: async () => { await api('/api/admin/logout', { method: 'POST' }); showLogin(); } }))),
+    el('div', { className: 'tabs' }, tabBtn('requests', 'Requests'), tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
+    el('div', { id: 'pane' }));
+  ({ requests: renderRequests, slides: renderSlides, layout: renderLayout, media: renderMedia }[tab] || renderEditor)();
+}
+async function switchTab(t) {
+  if (dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
+  dirty = false; tab = t; CT = null; shell();
+}
+
+// ---------- Requests ----------
+function renderRequests() {
+  const pane = document.getElementById('pane'); pane.replaceChildren();
+  const list = all.filter(r => filter === 'all' ? true : filter === 'booking' || filter === 'contact' ? r.type === filter : r.status === filter);
+  const sel = el('select', { onchange: e => { filter = e.target.value; renderRequests(); } },
+    ...[['all', 'All'], ['new', 'New'], ['contacted', 'Contacted'], ['done', 'Done'], ['booking', 'Bookings only'], ['contact', 'Messages only']].map(([v, l]) => el('option', { value: v, textContent: l, selected: v === filter })));
+  pane.append(el('main', {},
+    el('div', { className: 'bar' }, sel, el('button', { className: 'ghost', textContent: 'Refresh', style: 'color:#0F1F38', onclick: async () => { const { data } = await api('/api/admin/requests'); all = data.requests || []; renderRequests(); } }),
+      el('span', { className: 'count', textContent: `${list.length} shown · ${all.filter(r => r.status === 'new').length} new` })),
+    list.length ? list.map(card) : el('div', { className: 'empty', textContent: 'No requests yet.' })));
+}
+
+const fmt = iso => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+function card(r) {
+  const meta = [['Phone', r.phone, 'tel:' + r.phone.replace(/[^\d+]/g, '')], ['Email', r.email, r.email && 'mailto:' + r.email], ['Subject', r.subject], ['Language', r.lang]];
+  if (r.type === 'booking') meta.push(['Preferred', `${r.date} ${r.time}`]);
+  const status = el('select', { onchange: async e => { await api('/api/admin/requests/' + r.id, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) }); r.status = e.target.value; renderRequests(); } },
+    ...['new', 'contacted', 'done'].map(s => el('option', { value: s, textContent: s[0].toUpperCase() + s.slice(1), selected: r.status === s })));
+  return el('div', { className: 'card ' + r.status },
+    el('div', { className: 'top' }, el('span', { className: 'name', textContent: r.name }), el('span', { className: 'tag ' + r.type, textContent: r.type === 'booking' ? 'Booking' : 'Message' }), el('span', { className: 'time', textContent: fmt(r.createdAt) })),
+    el('div', { className: 'meta' }, ...meta.filter(m => m[1]).map(([k, v, href]) => el('div', {}, el('span', { textContent: k + ': ' }), href ? el('a', { href, textContent: v }) : document.createTextNode(v)))),
+    r.message ? el('div', { className: 'msg', textContent: r.message }) : '',
+    el('div', { className: 'actions' }, 'Status: ', status, el('button', { className: 'danger', textContent: 'Delete', onclick: async () => { if (confirm('Delete this request permanently?')) { await api('/api/admin/requests/' + r.id, { method: 'DELETE' }); all = all.filter(x => x.id !== r.id); renderRequests(); } } })));
+}
+
+// ---------- Content + links editor ----------
+async function renderEditor() {
+  const pane = document.getElementById('pane');
+  pane.replaceChildren(el('main', {}, el('div', { className: 'empty', textContent: 'Loading…' })));
+  const { data } = await api('/api/admin/content');
+  const defaults = { en: {}, hy: {}, ru: {} };
+  data.sections.forEach(s => s.items.forEach(i => LANGS.forEach(([l]) => { defaults[l][i.key] = i[l]; })));
+  const edits = { en: {}, hy: {}, ru: {} };
+  LANGS.forEach(([l]) => Object.entries(data.overrides[l] || {}).forEach(([k, v]) => { if (v !== defaults[l][k]) edits[l][k] = v; }));
+  CT = { sections: data.sections, defaults, edits, links: { ...data.links }, linkFields: data.linkFields, savedLinks: JSON.stringify(data.links) };
+  pane.replaceChildren();
+  const status = el('span', { className: 'msg2' });
+  const saveBtn = el('button', { textContent: 'Save changes', onclick: save });
+  const setStatus = (t, c) => { status.textContent = t; status.className = 'msg2 ' + (c || ''); };
+  const count = () => Object.values(CT.edits).reduce((n, o) => n + Object.keys(o).length, 0);
+  const markDirty = () => { dirty = true; setStatus(`Unsaved changes (${count()} texts edited)`); };
+
+  async function save() {
+    saveBtn.disabled = true; setStatus('Saving…');
+    const body = { texts: CT.edits, links: CT.links };
+    try {
+      const { status: st, data: d } = await api('/api/admin/content', { method: 'PUT', body: JSON.stringify(body) });
+      if (st === 200) { dirty = false; setStatus('Saved. Reload the website to see it.', 'ok'); }
+      else if (d.errors) { setStatus('Please fix: ' + Object.values(d.errors).join('; '), 'bad'); }
+      else setStatus('Could not save: ' + (d.error || st), 'bad');
+    } catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
+    saveBtn.disabled = false;
+  }
+  const savebar = el('div', { className: 'savebar' }, saveBtn, el('a', { href: '/', target: '_blank', textContent: 'Open site ↗' }), status);
+
+  if (tab === 'links') {
+    const box = el('main', {}, el('p', { className: 'hint', textContent: 'These are used in the website footer. Leave Instagram or Facebook empty to hide that link.' }));
+    CT.linkFields.forEach(f => {
+      const inp = el('input', { className: 't', type: 'text', value: CT.links[f.key] || '', oninput: e => { CT.links[f.key] = e.target.value; markDirty(); } });
+      box.append(el('div', { className: 'linkrow' }, el('label', { textContent: f.label }), el('div', { className: 'h', textContent: f.hint }), inp));
+    });
+    pane.append(box, savebar);
+    return;
+  }
+
+  const main = el('main', {});
+  main.append(el('p', { className: 'hint', textContent: 'Edit any text in English, Armenian or Russian. Edited fields are highlighted; "reset" returns a field to the original. Fields marked HTML may use <br>, <em> and <strong>.' }));
+  const search = el('input', { className: 'search', placeholder: 'Search texts…', oninput: e => filterItems(e.target.value.toLowerCase()) });
+  main.append(search);
+  const itemEls = [];
+  CT.sections.forEach(sec => {
+    const det = el('details', { className: 'sec' }, el('summary', {}, el('span', { textContent: sec.label }), el('small', { textContent: sec.items.length + ' texts' })));
+    sec.items.forEach(it => {
+      const reset = el('button', { className: 'reset', type: 'button', textContent: 'reset' });
+      const tas = {};
+      const refresh = () => { const any = LANGS.some(([l]) => CT.edits[l][it.key] !== undefined); reset.classList.toggle('show', any); };
+      const cols = LANGS.map(([l, name]) => {
+        const val = CT.edits[l][it.key] !== undefined ? CT.edits[l][it.key] : CT.defaults[l][it.key];
+        const ta = el('textarea', { value: val, rows: Math.min(8, Math.max(1, Math.ceil(val.length / 38))), className: CT.edits[l][it.key] !== undefined ? 'mod' : '' });
+        ta.addEventListener('input', () => {
+          if (ta.value === CT.defaults[l][it.key]) { delete CT.edits[l][it.key]; ta.classList.remove('mod'); } else { CT.edits[l][it.key] = ta.value; ta.classList.add('mod'); }
+          refresh(); markDirty();
+        });
+        tas[l] = ta;
+        return el('div', {}, el('label', { textContent: name }), ta);
+      });
+      reset.onclick = () => { LANGS.forEach(([l]) => { delete CT.edits[l][it.key]; tas[l].value = CT.defaults[l][it.key]; tas[l].classList.remove('mod'); }); refresh(); markDirty(); };
+      refresh();
+      const row = el('div', { className: 'item' }, el('div', { className: 'k' }, el('span', { textContent: it.key + (it.html ? '   · HTML' : '') }), reset), el('div', { className: 'langs' }, ...cols));
+      row._text = (it.key + ' ' + LANGS.map(([l]) => CT.defaults[l][it.key]).join(' ')).toLowerCase();
+      itemEls.push([row, det]);
+      det.append(row);
+    });
+    main.append(det);
+  });
+  function filterItems(q) {
+    const dets = new Set();
+    itemEls.forEach(([row, det]) => { const hit = !q || row._text.includes(q); row.style.display = hit ? '' : 'none'; if (hit && q) dets.add(det); });
+    CT.sections.forEach((_, i) => { const d = main.querySelectorAll('details.sec')[i]; d.open = !!q && dets.has(d); });
+  }
+  pane.append(main, savebar);
+}
+
+
+// ---------- shared helpers ----------
+const clone = o => JSON.parse(JSON.stringify(o));
+const emptyL3 = () => ({ en: '', hy: '', ru: '' });
+function saveBar(onSave, label) {
+  const status = el('span', { className: 'msg2' });
+  const btn = el('button', { textContent: label || 'Save changes' });
+  const setStatus = (t, c) => { status.textContent = t; status.className = 'msg2 ' + (c || ''); };
+  btn.onclick = async () => {
+    btn.disabled = true; setStatus('Saving…');
+    try { const r = await onSave(); if (r === true) { dirty = false; setStatus('Saved. Reload the website to see it.', 'ok'); } else setStatus(r || 'Could not save', 'bad'); }
+    catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
+    btn.disabled = false;
+  };
+  return { node: el('div', { className: 'savebar' }, btn, el('a', { href: '/', target: '_blank', textContent: 'Open site ↗' }), status), setStatus, mark: () => { dirty = true; setStatus('Unsaved changes'); } };
+}
+function l3Fields(obj, mark, opts = {}) {
+  const wrap = el('div', { className: 'l3' });
+  LANGS.forEach(([l, name]) => {
+    const f = opts.area ? el('textarea', { rows: opts.rows || 3 }) : el('input', { className: 't', type: 'text' });
+    f.value = obj[l] || '';
+    f.addEventListener('input', () => { obj[l] = f.value; mark(); });
+    wrap.append(el('div', {}, el('b', { textContent: name }), f));
+  });
+  return wrap;
+}
+const fieldLabel = t => el('div', { className: 'fl', textContent: t });
+function moveBtns(arr, i, rerender, mark) {
+  const mv = d => () => { const j = i + d; [arr[i], arr[j]] = [arr[j], arr[i]]; mark(); rerender(); };
+  return [el('button', { className: 'mini', textContent: '↑', disabled: i === 0, onclick: mv(-1) }), el('button', { className: 'mini', textContent: '↓', disabled: i === arr.length - 1, onclick: mv(1) })];
+}
+async function shrinkImage(file) { // keeps photos under the 4 MB hosting limit
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Cannot read this image')); i.src = url; });
+  let scale = Math.min(1, 2400 / Math.max(img.width, img.height)), q = 0.88, blob;
+  for (let n = 0; n < 6; n++) {
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (blob.size <= 3.8 * 1048576) break; scale *= 0.8; q = Math.max(0.7, q - 0.05);
+  }
+  URL.revokeObjectURL(url);
+  return blob;
+}
+async function uploadFile(file) {
+  let body = file;
+  if (file.size > 3.8 * 1048576) {
+    if (/^image\/(jpeg|png|webp)$/.test(file.type)) body = await shrinkImage(file);
+    else throw new Error('This file is larger than 4 MB. Please use a smaller one (photos are shrunk automatically).');
+  }
+  const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body });
+  if (r.status === 401) { showLogin(); throw new Error('auth'); }
+  let d = {}; try { d = await r.json(); } catch (_) {}
+  if (!r.ok || !d.ok) throw new Error(d.error || 'Upload failed');
+  return d;
+}
+const mediaTag = (m, cls) => m.kind === 'video' ? el('video', { className: cls, src: m.url, muted: true, preload: 'metadata' }) : el('img', { className: cls, src: m.url, loading: 'lazy', alt: '' });
+function pickMedia(kind) { // kind: 'image' | 'video' | undefined (any)
+  return new Promise(async resolve => {
+    const close = v => { modal.remove(); resolve(v); };
+    const grid = el('div', { className: 'grid' });
+    const msg = el('span', { className: 'msg2' });
+    const modal = el('div', { className: 'modal', onclick: e => { if (e.target === modal) close(null); } },
+      el('div', { className: 'box' },
+        el('div', { className: 'mh' }, el('b', { textContent: kind === 'video' ? 'Choose a video' : kind === 'image' ? 'Choose an image' : 'Choose a file' }), msg, el('span', { style: 'flex:1' }),
+          el('label', { className: 'mini', style: 'cursor:pointer;padding:7px 12px;border:1px solid #0F1F38;border-radius:4px;background:#0F1F38;color:#fff' }, 'Upload new', el('input', { type: 'file', hidden: true, accept: kind === 'video' ? 'video/mp4' : kind === 'image' ? 'image/jpeg,image/png,image/webp,image/gif' : 'image/*,video/mp4', onchange: async e => {
+            const f = e.target.files[0]; if (!f) return; msg.textContent = 'Uploading…';
+            try { const d = await uploadFile(f); close(d.url); } catch (err) { msg.textContent = err.message; msg.className = 'msg2 bad'; }
+          } })),
+          el('button', { className: 'mini', textContent: 'Cancel', onclick: () => close(null) })),
+        el('div', { className: 'mb' }, grid)));
+    document.body.append(modal);
+    const { data } = await api('/api/admin/media');
+    const list = (data.media || []).filter(m => !kind || m.kind === kind);
+    grid.append(...(list.length ? list.map(m => el('div', { className: 'tile' }, mediaTag(m, 'pv'), el('div', { className: 'meta2' }, el('button', { className: 'mini', textContent: 'Use this', onclick: () => close(m.url) })))) : [el('div', { className: 'empty', textContent: 'Nothing uploaded yet — use "Upload new".' })]));
+  });
+}
+function mediaField(getVal, setVal, kind, mark, label) {
+  const box = el('div', { className: 'thumbs' });
+  const draw = () => {
+    box.replaceChildren();
+    const v = getVal();
+    if (v) box.append(mediaTag({ url: v, kind: v.endsWith('.mp4') ? 'video' : 'image' }, 'thumb'));
+    box.append(el('button', { className: 'mini', textContent: v ? 'Change' : (label || 'Choose'), onclick: async () => { const u = await pickMedia(kind); if (u) { setVal(u); mark(); draw(); } } }));
+    if (v) box.append(el('button', { className: 'mini', textContent: 'Remove', onclick: () => { setVal(''); mark(); draw(); } }));
+  };
+  draw();
+  return box;
+}
+
+// ---------- Slides ----------
+async function renderSlides() {
+  const pane = document.getElementById('pane');
+  pane.replaceChildren(el('main', {}, el('div', { className: 'empty', textContent: 'Loading…' })));
+  const { data } = await api('/api/admin/slides');
+  let S = data.slides ? clone(data.slides) : null;
+  const bgs = data.backgrounds;
+  const bar = saveBar(async () => {
+    const { status, data: d } = await api('/api/admin/slides', { method: 'PUT', body: JSON.stringify({ slides: S }) });
+    return status === 200 ? true : (d.error || 'Could not save');
+  });
+  const mark = bar.mark;
+  const main = el('main', {});
+  pane.replaceChildren(main, bar.node);
+  const draw = () => {
+    main.replaceChildren(el('p', { className: 'hint', textContent: 'These are the slides in the "Life at Lumio" slider on the home page. Each slide can be an image, a video, or a coloured text slide. Add titles in three languages (leave a language empty to show the English one).' }));
+    if (!S) {
+      main.append(el('div', { className: 'card2' }, el('p', { textContent: 'The website is using the original slides. Press the button to copy them here and start editing.' }),
+        el('button', { textContent: 'Customize slides', onclick: () => { S = clone(data.defaults); mark(); draw(); } })));
+      bar.node.style.display = 'none';
+      return;
+    }
+    bar.node.style.display = '';
+    S.forEach((sl, i) => {
+      const kindSel = sl.kind === 'brand' ? el('b', { textContent: 'Animated logo slide' }) : el('select', { className: 's', onchange: e => { sl.kind = e.target.value; if (sl.kind === 'text') sl.src = ''; mark(); draw(); } },
+        ...[['image', 'Image'], ['video', 'Video'], ['text', 'Text on colour']].map(([v, l]) => el('option', { value: v, textContent: l, selected: sl.kind === v })));
+      const card = el('div', { className: 'card2' }, el('div', { className: 'head' }, el('b', { textContent: `Slide ${i + 1}` }), kindSel, el('span', { className: 'sp' }), ...moveBtns(S, i, draw, mark),
+        el('button', { className: 'mini', textContent: 'Delete', style: 'color:#a12', onclick: () => { if (confirm('Delete this slide?')) { S.splice(i, 1); mark(); draw(); } } })));
+      if (sl.kind === 'image' || sl.kind === 'video') card.append(mediaField(() => sl.src, v => { sl.src = v; }, sl.kind, mark, sl.kind === 'video' ? 'Choose video' : 'Choose image'));
+      if (sl.kind === 'text') card.append(el('div', { className: 'row' }, 'Colour: ', el('select', { className: 's', onchange: e => { sl.bg = e.target.value; mark(); } }, ...bgs.map(b => el('option', { value: b, textContent: b, selected: sl.bg === b })))));
+      if (sl.kind !== 'brand') card.append(fieldLabel('Small label'), l3Fields(sl.eyebrow, mark), fieldLabel('Title'), l3Fields(sl.title, mark), fieldLabel('Text'), l3Fields(sl.text, mark, { area: true }));
+      main.append(card);
+    });
+    main.append(el('div', { className: 'row' }, el('button', { textContent: '+ Add slide', onclick: () => { S.push({ id: '', kind: 'image', src: '', bg: 'navy', eyebrow: emptyL3(), title: emptyL3(), text: emptyL3() }); mark(); draw(); } }),
+      el('button', { className: 'mini', textContent: 'Restore the original slides', onclick: async () => { if (!confirm('Go back to the original slides? Your custom slides will be removed.')) return; await api('/api/admin/slides', { method: 'PUT', body: JSON.stringify({ slides: null }) }); dirty = false; renderSlides(); } })));
+  };
+  draw();
+}
+
+// ---------- Banner & sections ----------
+async function renderLayout() {
+  const pane = document.getElementById('pane');
+  pane.replaceChildren(el('main', {}, el('div', { className: 'empty', textContent: 'Loading…' })));
+  const { data } = await api('/api/admin/layout');
+  const A = data.announcement ? clone(data.announcement) : { on: false, theme: 'brass', closable: true, text: emptyL3(), linkText: emptyL3(), url: '' };
+  const C = clone(data.sections);
+  const after = data.afterPoints;
+  const bar = saveBar(async () => {
+    const { status, data: d } = await api('/api/admin/layout', { method: 'PUT', body: JSON.stringify({ announcement: A, sections: C }) });
+    return status === 200 ? true : (d.error || 'Could not save');
+  });
+  const mark = bar.mark;
+  const main = el('main', {});
+  pane.replaceChildren(main, bar.node);
+  const draw = () => {
+    main.replaceChildren();
+    const annBody = el('div', { className: 'card2' },
+      el('div', { className: 'head' }, el('b', { textContent: 'Announcement banner (top of every page)' })),
+      el('div', { className: 'row' }, el('label', { className: 'inl' }, el('input', { type: 'checkbox', checked: A.on, onchange: e => { A.on = e.target.checked; mark(); } }), 'Show banner'),
+        el('label', { className: 'inl' }, 'Colour ', el('select', { className: 's', onchange: e => { A.theme = e.target.value; mark(); } }, el('option', { value: 'brass', textContent: 'Gold', selected: A.theme === 'brass' }), el('option', { value: 'navy', textContent: 'Navy', selected: A.theme === 'navy' }))),
+        el('label', { className: 'inl' }, el('input', { type: 'checkbox', checked: A.closable, onchange: e => { A.closable = e.target.checked; mark(); } }), 'Visitors can close it')),
+      fieldLabel('Message'), l3Fields(A.text, mark), fieldLabel('Link text (optional)'), l3Fields(A.linkText, mark),
+      fieldLabel('Link address (https://…, or #enroll to jump to the form)'), el('input', { className: 't', type: 'text', value: A.url, oninput: e => { A.url = e.target.value; mark(); } }));
+    main.append(annBody, el('h3', { textContent: 'Extra sections', style: 'margin:22px 0 4px' }), el('p', { className: 'hint', textContent: 'Add your own sections anywhere on the home page: text with a picture, a full-width banner with a button, or a photo gallery.' }));
+    C.forEach((c, i) => {
+      const card = el('div', { className: 'card2' }, el('div', { className: 'head' },
+        el('b', { textContent: ({ text: 'Text + image', banner: 'Banner', gallery: 'Photo gallery' })[c.type] }),
+        el('label', { className: 'inl' }, el('input', { type: 'checkbox', checked: c.visible, onchange: e => { c.visible = e.target.checked; mark(); } }), 'Visible'),
+        el('span', { className: 'sp' }), ...moveBtns(C, i, draw, mark),
+        el('button', { className: 'mini', textContent: 'Delete', style: 'color:#a12', onclick: () => { if (confirm('Delete this section?')) { C.splice(i, 1); mark(); draw(); } } })));
+      card.append(el('div', { className: 'row' }, 'Place it: ', el('select', { className: 's', onchange: e => { c.after = e.target.value; mark(); } }, ...after.map(([v, l]) => el('option', { value: v, textContent: l, selected: c.after === v }))),
+        c.type === 'text' ? el('label', { className: 'inl' }, 'Picture on the ', el('select', { className: 's', onchange: e => { c.layout = e.target.value; mark(); } }, el('option', { value: 'left', textContent: 'left', selected: c.layout !== 'right' }), el('option', { value: 'right', textContent: 'right', selected: c.layout === 'right' }))) : ''));
+      card.append(fieldLabel('Title'), l3Fields(c.title, mark), fieldLabel('Text'), l3Fields(c.body, mark, { area: true, rows: 4 }));
+      if (c.type === 'text' || c.type === 'banner') card.append(fieldLabel(c.type === 'banner' ? 'Background image' : 'Picture (optional)'), mediaField(() => c.image, v => { c.image = v; }, 'image', mark));
+      if (c.type === 'gallery') {
+        const g = el('div', { className: 'thumbs' });
+        const dg = () => { g.replaceChildren(...c.images.map((u, k) => el('div', {}, mediaTag({ url: u, kind: 'image' }, 'thumb'), el('button', { className: 'mini', textContent: 'Remove', onclick: () => { c.images.splice(k, 1); mark(); dg(); } }))),
+          c.images.length < 12 ? el('button', { className: 'mini', textContent: '+ Add photo', onclick: async () => { const u = await pickMedia('image'); if (u) { c.images.push(u); mark(); dg(); } } }) : ''); };
+        dg(); card.append(fieldLabel('Photos (up to 12)'), g);
+      }
+      card.append(fieldLabel('Button text (optional)'), l3Fields(c.buttonText, mark), fieldLabel('Button address (https://…, or #enroll for the form)'), el('input', { className: 't', type: 'text', value: c.buttonUrl, oninput: e => { c.buttonUrl = e.target.value; mark(); } }));
+      main.append(card);
+    });
+    main.append(el('div', { className: 'row' }, ...[['text', '+ Text + image'], ['banner', '+ Banner'], ['gallery', '+ Photo gallery']].map(([t, l]) => el('button', { textContent: l, onclick: () => { C.push({ id: '', type: t, visible: true, after: 'enroll', layout: 'left', image: '', images: [], title: emptyL3(), body: emptyL3(), buttonText: emptyL3(), buttonUrl: '' }); mark(); draw(); } }))));
+  };
+  draw();
+}
+
+// ---------- Media library ----------
+async function renderMedia() {
+  const pane = document.getElementById('pane');
+  const msg = el('span', { className: 'msg2' });
+  const grid = el('div', { className: 'grid' });
+  const input = el('input', { type: 'file', multiple: true, hidden: true, accept: 'image/jpeg,image/png,image/webp,image/gif,video/mp4', onchange: async e => {
+    for (const f of e.target.files) { msg.className = 'msg2'; msg.textContent = 'Uploading ' + f.name + '…'; try { await uploadFile(f); } catch (err) { msg.className = 'msg2 bad'; msg.textContent = f.name + ': ' + err.message; return; } }
+    msg.className = 'msg2 ok'; msg.textContent = 'Uploaded'; input.value = ''; load2();
+  } });
+  pane.replaceChildren(el('main', {}, el('p', { className: 'hint', textContent: 'Your uploaded pictures and videos. Use them in Slides and Banner & sections. Photos are shrunk automatically if they are large (JPG, PNG, WebP, GIF). Other files must be under 4 MB.' }),
+    el('div', { className: 'row' }, el('button', { textContent: 'Upload files', onclick: () => input.click() }), input, msg), grid));
+  async function load2() {
+    const { data } = await api('/api/admin/media');
+    const list = data.media || [];
+    grid.replaceChildren(...(list.length ? list.map(m => el('div', { className: 'tile' }, mediaTag(m, 'pv'),
+      el('div', { className: 'meta2' }, el('span', { textContent: (m.size / 1048576 >= 1 ? (m.size / 1048576).toFixed(1) + ' MB' : Math.round(m.size / 1024) + ' KB') }),
+        el('button', { className: 'mini', textContent: 'Delete', style: 'color:#a12', onclick: async () => { if (confirm('Delete this file? Slides or sections using it will lose it.')) { await api('/api/admin/media/' + m.name, { method: 'DELETE' }); load2(); } } })))) : [el('div', { className: 'empty', textContent: 'No files yet.' })]));
+  }
+  load2();
+}
+
+(async () => { const { status } = await api('/api/admin/session').catch(() => ({ status: 401 })); if (status === 200) load(); else showLogin(); })();
+</script>
+</body>
+</html>

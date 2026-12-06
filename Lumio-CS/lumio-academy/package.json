@@ -1,0 +1,14 @@
+{
+  "name": "lumio-academy-vercel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lumio Academy website + admin for Vercel (Vercel Blob for data and images)",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "node-html-parser": "^7.0.1",
+    "nodemailer": "^6.9.16"
+  }
+}
