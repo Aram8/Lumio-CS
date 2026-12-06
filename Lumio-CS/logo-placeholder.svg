@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="40" fill="#6366f1" fill-opacity="0.1"/>
+  <circle cx="100" cy="80" r="40" fill="#6366f1"/>
+  <circle cx="70" cy="110" r="25" fill="#ec4899"/>
+  <circle cx="130" cy="110" r="25" fill="#f59e0b"/>
+  <text x="100" y="170" font-family="-apple-system, sans-serif" font-size="24" font-weight="bold" fill="#1a1b25" text-anchor="middle">LUMIO</text>
+</svg>
