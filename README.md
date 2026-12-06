@@ -1,6 +1,6 @@
 # Lumio Academy — Vercel version (site + admin)
 
-Put the contents of this folder in the `lumio-academy/` folder of your repo branch.
+This repo root is the site (no subfolder).
 
 ## One-time setup in Vercel (no other accounts needed)
 1. Project -> **Storage** -> **Create** -> **Blob** -> choose **Public** -> Connect to the project (all environments).
@@ -9,7 +9,7 @@ Put the contents of this folder in the `lumio-academy/` folder of your repo bran
    - `ADMIN_PASSWORD` (8+ characters)
    - `SESSION_SECRET` (any random string, 32+ characters; Terminal: `openssl rand -hex 32`)
    - optional email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_TO`
-3. Project -> **Settings -> General**: Root Directory `lumio-academy`, then **Deployments -> Redeploy**.
+3. Project -> **Settings -> General**: Root Directory left empty (repo root), then **Deployments -> Redeploy**.
 4. Admin: `https://your-domain/admin`
 
 Notes: uploaded photos over ~4 MB are shrunk automatically in the admin; videos must be under 4 MB.
