@@ -94,7 +94,7 @@
 <script>
 const app = document.getElementById('app');
 const el = (t, props = {}, ...kids) => { const n = document.createElement(t); Object.assign(n, props); kids.flat().forEach(k => n.append(k)); return n; };
-let all = [], filter = 'all', tab = 'requests';
+let tab = 'content';
 let CT = null; // content state: {sections, defaults, edits:{en:{},hy:{},ru:{}}, links, linkFields}
 let dirty = false;
 const LANGS = [['en', 'English'], ['hy', 'Հայերեն'], ['ru', 'Русский']];
@@ -125,12 +125,29 @@ function showLogin(msg) {
 }
 
 async function start() { await load(); }
-async function load() {
+async function load() { shell(); refreshStatus(); }
+
+// ---------- Publish ----------
+let pubBtn, pubMsg;
+async function refreshStatus() {
   try {
-    const { data } = await api('/api/admin/requests');
-    all = data.requests || [];
-    shell();
-  } catch (e) { /* login shown */ }
+    const { data } = await api('/api/admin/status');
+    if (!pubMsg || pubBtn.disabled) return;
+    pubMsg.textContent = data.unpublished ? 'You have changes that are not on the live site yet' : 'Live site is up to date';
+    pubMsg.style.color = data.unpublished ? '#F3D08A' : 'rgba(255,255,255,.7)';
+  } catch (_) {}
+}
+async function publishSite() {
+  if (dirty && !confirm('You have unsaved changes on this tab. They will NOT be published. Publish the saved changes anyway?')) return;
+  if (!confirm('Publish all saved changes to the live website?')) return;
+  pubBtn.disabled = true; pubBtn.textContent = 'Publishing…'; pubMsg.textContent = '';
+  try {
+    const { data } = await api('/api/admin/publish', { method: 'POST' });
+    if (data.ok) { pubMsg.textContent = data.message; pubMsg.style.color = '#9BE3B4'; }
+    else alert(data.error || 'Publishing failed');
+  } catch (e) { if (e.message !== 'auth') alert('Could not reach the admin server. Is it still running?'); }
+  pubBtn.disabled = false; pubBtn.textContent = 'Publish to website';
+  if (!pubMsg.textContent) refreshStatus();
 }
 
 function shell() {
@@ -138,40 +155,19 @@ function shell() {
   const tabBtn = (id, label) => el('button', { className: tab === id ? 'on' : '', textContent: label, onclick: () => switchTab(id) });
   app.append(
     el('header', {}, el('h1', { textContent: 'Lumio Academy — Admin' }),
-      el('div', {}, el('a', { href: '/', target: '_blank', textContent: 'View site ↗', style: 'color:#fff;margin-right:14px;font-size:.9rem' }),
+      el('div', { style: 'display:flex;align-items:center;gap:14px;flex-wrap:wrap' },
+        (pubMsg = el('span', { style: 'font-size:.85rem' })),
+        (pubBtn = el('button', { textContent: 'Publish to website', style: 'background:#A9833E;border-color:#A9833E', onclick: publishSite })),
+        el('a', { href: '/', target: '_blank', textContent: 'Preview ↗', style: 'color:#fff;font-size:.9rem' }),
+        el('a', { href: 'https://www.lumioacademy.am/', target: '_blank', textContent: 'Live site ↗', style: 'color:#fff;font-size:.9rem' }),
         el('button', { className: 'ghost', textContent: 'Sign out', onclick: async () => { await api('/api/admin/logout', { method: 'POST' }); showLogin(); } }))),
-    el('div', { className: 'tabs' }, tabBtn('requests', 'Requests'), tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
+    el('div', { className: 'tabs' }, tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
     el('div', { id: 'pane' }));
-  ({ requests: renderRequests, slides: renderSlides, layout: renderLayout, media: renderMedia }[tab] || renderEditor)();
+  ({ slides: renderSlides, layout: renderLayout, media: renderMedia }[tab] || renderEditor)();
 }
 async function switchTab(t) {
   if (dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
   dirty = false; tab = t; CT = null; shell();
-}
-
-// ---------- Requests ----------
-function renderRequests() {
-  const pane = document.getElementById('pane'); pane.replaceChildren();
-  const list = all.filter(r => filter === 'all' ? true : filter === 'booking' || filter === 'contact' ? r.type === filter : r.status === filter);
-  const sel = el('select', { onchange: e => { filter = e.target.value; renderRequests(); } },
-    ...[['all', 'All'], ['new', 'New'], ['contacted', 'Contacted'], ['done', 'Done'], ['booking', 'Bookings only'], ['contact', 'Messages only']].map(([v, l]) => el('option', { value: v, textContent: l, selected: v === filter })));
-  pane.append(el('main', {},
-    el('div', { className: 'bar' }, sel, el('button', { className: 'ghost', textContent: 'Refresh', style: 'color:#0F1F38', onclick: async () => { const { data } = await api('/api/admin/requests'); all = data.requests || []; renderRequests(); } }),
-      el('span', { className: 'count', textContent: `${list.length} shown · ${all.filter(r => r.status === 'new').length} new` })),
-    list.length ? list.map(card) : el('div', { className: 'empty', textContent: 'No requests yet.' })));
-}
-
-const fmt = iso => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-function card(r) {
-  const meta = [['Phone', r.phone, 'tel:' + r.phone.replace(/[^\d+]/g, '')], ['Email', r.email, r.email && 'mailto:' + r.email], ['Subject', r.subject], ['Language', r.lang]];
-  if (r.type === 'booking') meta.push(['Preferred', `${r.date} ${r.time}`]);
-  const status = el('select', { onchange: async e => { await api('/api/admin/requests/' + r.id, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) }); r.status = e.target.value; renderRequests(); } },
-    ...['new', 'contacted', 'done'].map(s => el('option', { value: s, textContent: s[0].toUpperCase() + s.slice(1), selected: r.status === s })));
-  return el('div', { className: 'card ' + r.status },
-    el('div', { className: 'top' }, el('span', { className: 'name', textContent: r.name }), el('span', { className: 'tag ' + r.type, textContent: r.type === 'booking' ? 'Booking' : 'Message' }), el('span', { className: 'time', textContent: fmt(r.createdAt) })),
-    el('div', { className: 'meta' }, ...meta.filter(m => m[1]).map(([k, v, href]) => el('div', {}, el('span', { textContent: k + ': ' }), href ? el('a', { href, textContent: v }) : document.createTextNode(v)))),
-    r.message ? el('div', { className: 'msg', textContent: r.message }) : '',
-    el('div', { className: 'actions' }, 'Status: ', status, el('button', { className: 'danger', textContent: 'Delete', onclick: async () => { if (confirm('Delete this request permanently?')) { await api('/api/admin/requests/' + r.id, { method: 'DELETE' }); all = all.filter(x => x.id !== r.id); renderRequests(); } } })));
 }
 
 // ---------- Content + links editor ----------
@@ -196,7 +192,7 @@ async function renderEditor() {
     const body = { texts: CT.edits, links: CT.links };
     try {
       const { status: st, data: d } = await api('/api/admin/content', { method: 'PUT', body: JSON.stringify(body) });
-      if (st === 200) { dirty = false; setStatus('Saved. Reload the website to see it.', 'ok'); }
+      if (st === 200) { dirty = false; setStatus('Saved. Check it in Preview, then click "Publish to website".', 'ok'); refreshStatus(); }
       else if (d.errors) { setStatus('Please fix: ' + Object.values(d.errors).join('; '), 'bad'); }
       else setStatus('Could not save: ' + (d.error || st), 'bad');
     } catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
@@ -262,7 +258,7 @@ function saveBar(onSave, label) {
   const setStatus = (t, c) => { status.textContent = t; status.className = 'msg2 ' + (c || ''); };
   btn.onclick = async () => {
     btn.disabled = true; setStatus('Saving…');
-    try { const r = await onSave(); if (r === true) { dirty = false; setStatus('Saved. Reload the website to see it.', 'ok'); } else setStatus(r || 'Could not save', 'bad'); }
+    try { const r = await onSave(); if (r === true) { dirty = false; setStatus('Saved. Check it in Preview, then click "Publish to website".', 'ok'); refreshStatus(); } else setStatus(r || 'Could not save', 'bad'); }
     catch (e) { if (e.message !== 'auth') setStatus('Could not reach the server', 'bad'); }
     btn.disabled = false;
   };

@@ -1167,7 +1167,7 @@
     (async function loadContent(){
       try{
         let c = window.__LUMIO__;
-        if(!c){ const r = await fetch((window.LUMIO_API||'') + '/api/content', {cache:'no-store'}); if(!r.ok) return; c = await r.json(); }
+        if(!c) return;
         const T = c.texts || {}, L = c.links || {};
         ['hy','ru'].forEach(l => { if(T[l]) Object.assign(I18N[l] = I18N[l] || {}, T[l]); });
         if(T.en){
@@ -1188,7 +1188,7 @@
       }catch(_){ /* keep built-in content */ }
     })();
     (function(){
-      const API = window.LUMIO_API || '';
+      const FORM_KEY = (((window.__LUMIO__||{}).links)||{}).formKey || '02a55c02-df8c-4710-b3cf-af550b2830eb';
       const form = document.getElementById('enrollForm'); if(!form) return;
       const status = document.getElementById('enrollStatus'), btn = document.getElementById('enrollSubmit');
       const MSG = {"en": {"sending": "Sending…", "ok": "Thank you! We will contact you shortly.", "invalid": "Please check the highlighted fields.", "fail": "Could not send. Please try again or call us.", "send": "Send message", "book": "Book now"}, "hy": {"sending": "Ուղարկվում է…", "ok": "Շնորհակալություն։ Մենք շուտով կկապվենք Ձեզ հետ։", "invalid": "Խնդրում ենք ստուգել նշված դաշտերը։", "fail": "Չհաջողվեց ուղարկել։ Խնդրում ենք փորձել կրկին կամ զանգահարել մեզ։", "send": "Ուղարկել", "book": "Ամրագրել"}, "ru": {"sending": "Отправка…", "ok": "Спасибо! Мы скоро свяжемся с вами.", "invalid": "Пожалуйста, проверьте выделенные поля.", "fail": "Не удалось отправить. Попробуйте ещё раз или позвоните нам.", "send": "Отправить", "book": "Записаться"}};
@@ -1203,6 +1203,19 @@
         form.dataset.mode = tab.dataset.mode; status.textContent=''; status.className='enroll-status'; setBtnLabel();
       }));
       document.getElementById('langSelect')?.addEventListener('change', () => setTimeout(() => { setBtnLabel(); status.textContent=''; status.className='enroll-status'; }, 0));
+      function check(b, mode){
+        const bad = [];
+        b.name = b.name.trim(); b.phone = b.phone.trim(); b.email = b.email.trim(); b.subject = b.subject.trim(); b.message = b.message.trim();
+        if(b.name.length < 2) bad.push('name');
+        if(!/^[+\d][\d\s()\-]{5,}$/.test(b.phone)) bad.push('phone');
+        if(b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) bad.push('email');
+        if(mode==='contact' && b.message.length < 3) bad.push('message');
+        if(mode==='booking'){
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date||'') || Date.parse(b.date+'T23:59:59') < Date.now()) bad.push('date');
+          if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time||'')) bad.push('time');
+        }
+        return bad;
+      }
       form.addEventListener('submit', async e => {
         e.preventDefault();
         form.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
@@ -1211,11 +1224,19 @@
         const body = { name:form.name.value, phone:form.phone.value, email:form.email.value, subject:form.subject.value, message:form.message.value, website:form.website.value, lang:lang() };
         if(mode==='booking'){ body.date=form.date.value; body.time=form.time.value; }
         btn.disabled = true; btn.textContent = t('sending');
+        const errs = check(body, mode);
+        if(errs.length){ errs.forEach(k => form[k] && form[k].classList.add('bad')); status.className='enroll-status err'; status.textContent=t('invalid'); btn.disabled=false; setBtnLabel(); return; }
+        if(body.website){ form.reset(); status.className='enroll-status ok'; status.textContent=t('ok'); btn.disabled=false; setBtnLabel(); return; }
+        const title = mode==='booking' ? 'New consultation booking' : 'New contact message';
+        const payload = { access_key: FORM_KEY, subject: title + ': ' + body.name, from_name: 'Lumio Academy website',
+          Type: mode==='booking' ? 'Booking' : 'Message', Name: body.name, Phone: body.phone, Email: body.email || '—', Subject: body.subject || '—' };
+        if(mode==='booking'){ payload['Preferred date'] = body.date; payload['Preferred time'] = body.time; }
+        payload.Message = body.message || '—'; payload.Language = body.lang;
+        if(body.email) payload.replyto = body.email;
         try{
-          const r = await fetch(API + '/api/' + mode, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+          const r = await fetch('https://api.web3forms.com/submit', { method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify(payload) });
           const data = await r.json().catch(()=>({}));
-          if(r.ok && data.ok){ form.reset(); status.className='enroll-status ok'; status.textContent=t('ok'); }
-          else if(r.status===400 && data.errors){ Object.keys(data.errors).forEach(k => form[k] && form[k].classList.add('bad')); status.className='enroll-status err'; status.textContent=t('invalid'); }
+          if(r.ok && data.success){ form.reset(); status.className='enroll-status ok'; status.textContent=t('ok'); }
           else { status.className='enroll-status err'; status.textContent=t('fail'); }
         }catch(_){ status.className='enroll-status err'; status.textContent=t('fail'); }
         btn.disabled=false; setBtnLabel();

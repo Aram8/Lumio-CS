@@ -1,0 +1,10 @@
+# Only the published static site goes online: index.html, media/, the logo.
+admin/
+lib/
+data/
+node_modules/
+package.json
+package-lock.json
+README.md
+.env
+.env.*

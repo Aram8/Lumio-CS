@@ -1,72 +1,19 @@
 {
   "cleanUrls": true,
-  "functions": {
-    "api/site.js": {
-      "includeFiles": "lib/**"
-    },
-    "api/admin.js": {
-      "includeFiles": "lib/**"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/api/site?p=page"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/api/site?p=page"
-    },
-    {
-      "source": "/api/content",
-      "destination": "/api/site?p=content"
-    },
-    {
-      "source": "/api/contact",
-      "destination": "/api/site?p=contact"
-    },
-    {
-      "source": "/api/booking",
-      "destination": "/api/site?p=booking"
-    },
-    {
-      "source": "/api/admin/:path*",
-      "destination": "/api/admin?p=:path*"
-    },
-    {
-      "source": "/:k([a-f0-9]{16})",
-      "destination": "/api/site?p=admin-page&k=:k"
-    }
-  ],
   "headers": [
+    {
+      "source": "/media/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        }
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/lib/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/admin.html",
-      "destination": "/",
-      "permanent": false
     }
   ]
 }
