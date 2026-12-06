@@ -2,10 +2,10 @@
   "cleanUrls": true,
   "functions": {
     "api/site.js": {
-      "includeFiles": "lib/index.template.html"
+      "includeFiles": "lib/**"
     },
     "api/admin.js": {
-      "includeFiles": "lib/index.template.html"
+      "includeFiles": "lib/**"
     }
   },
   "rewrites": [
@@ -16,10 +16,6 @@
     {
       "source": "/index.html",
       "destination": "/api/site?p=page"
-    },
-    {
-      "source": "/admin",
-      "destination": "/admin.html"
     },
     {
       "source": "/api/content",
@@ -36,6 +32,10 @@
     {
       "source": "/api/admin/:path*",
       "destination": "/api/admin?p=:path*"
+    },
+    {
+      "source": "/:k([a-f0-9]{16})",
+      "destination": "/api/site?p=admin-page&k=:k"
     }
   ],
   "headers": [
@@ -55,6 +55,18 @@
           "value": "strict-origin-when-cross-origin"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/lib/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }

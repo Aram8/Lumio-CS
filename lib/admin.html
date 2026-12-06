@@ -14,7 +14,7 @@
   main{ max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
   .login{ max-width:340px; margin:80px auto; background:#fff; border:1px solid var(--line); padding:28px; border-radius:6px; }
   input,select,button{ font:inherit; }
-  input[type=password]{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:4px; margin:10px 0 14px; }
+  input[type=password],input[type=text]{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:4px; margin:10px 0 14px; }
   button{ cursor:pointer; border:1px solid var(--navy); background:var(--navy); color:#fff; padding:9px 16px; border-radius:4px; }
   button.ghost{ background:transparent; color:var(--navy); }
   header button.ghost{ color:#fff; border-color:rgba(255,255,255,.5); }
@@ -110,17 +110,18 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
 function showLogin(msg) {
   app.replaceChildren();
   const err = el('div', { className: 'err', textContent: msg || '' });
+  const un = el('input', { type: 'text', placeholder: 'Username', autocomplete: 'username' });
   const pw = el('input', { type: 'password', placeholder: 'Admin password', autocomplete: 'current-password' });
   const go = async () => {
     err.textContent = '';
     try {
-      const { status, data } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: pw.value }) });
+      const { status, data } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: un.value, password: pw.value }) });
       if (status === 200) start(); else err.textContent = data.error || 'Login failed';
     } catch (e) { if (e.message !== 'auth') err.textContent = 'Cannot reach the server. Is it running?'; }
   };
   pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  app.append(el('div', { className: 'login' }, el('h2', { textContent: 'Lumio Admin', style: 'margin:0 0 6px' }), el('div', { textContent: 'Sign in to manage your site', style: 'color:#5A6678;font-size:.9rem' }), pw, err, el('button', { textContent: 'Sign in', onclick: go })));
-  pw.focus();
+  app.append(el('div', { className: 'login' }, el('h2', { textContent: 'Lumio Admin', style: 'margin:0 0 6px' }), el('div', { textContent: 'Sign in to manage your site', style: 'color:#5A6678;font-size:.9rem' }), un, pw, err, el('button', { textContent: 'Sign in', onclick: go })));
+  un.focus();
 }
 
 async function start() { await load(); }

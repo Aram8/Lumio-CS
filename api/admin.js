@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
       if (!core.adminReady()) return core.json(res, 503, { ok: false, error: 'Admin is not configured' });
       if (await core.tooMany('login', core.clientIp(req), 10, 15)) return core.json(res, 429, { ok: false, error: 'Too many attempts, try again later.' });
       const body = await readJson(req);
-      if (!core.passwordOk(body.password)) return core.json(res, 401, { ok: false, error: 'Wrong password' });
+      if (!core.loginOk(body.username, body.password)) return core.json(res, 401, { ok: false, error: 'Wrong username or password' });
       res.setHeader('Set-Cookie', `lumio_admin=${core.makeToken()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${12 * 3600}; Secure`);
       return core.json(res, 200, { ok: true });
     }
