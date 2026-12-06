@@ -18,6 +18,14 @@ module.exports = async (req, res) => {
       try { c = await core.getContent(); } catch (e) { console.error('content:', e.message); c = { texts: { en: {}, hy: {}, ru: {} }, links: {}, slides: null, announcement: null, sections: [] }; }
       return core.send(res, 200, core.renderPage(c), 'text/html; charset=utf-8');
     }
+    if (p === 'admin-page' && req.method === 'GET') {
+      const key = (req.query && req.query.k) || new URL(req.url, 'http://x').searchParams.get('k');
+      if (!core.adminPathOk(key)) return core.send(res, 404, 'Not found', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      return core.send(res, 200, core.adminPage(), 'text/html; charset=utf-8');
+    }
     if (p === 'content' && req.method === 'GET') {
       res.setHeader('Cache-Control', 'no-store');
       return core.json(res, 200, core.publicContent(await core.getContent()));
