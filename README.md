@@ -1,29 +1,34 @@
 # Lumio Academy website
 
-The website is a plain static page (`index.html` + `media/`). You edit it with a **local admin** on your own
-computer and click **Publish**: that pushes to GitHub, and the hosting serves the new version within a minute.
-There is no admin page online and no hosting settings to manage.
+A static website with an **online admin**. The site is built from `data/content.json` + `media/` on every deploy.
+The admin saves your edits to a draft branch on GitHub (`site-draft`); **Publish** puts them live.
 
-## First time on a computer
-1. Install Node.js 20.12 or newer (https://nodejs.org).
-2. In this folder run `npm install`.
-3. Copy `.env.example` to `.env` and set your login (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, 8+ characters).
-   `.env` stays on your computer — it is never uploaded.
-4. Make sure this computer can push to GitHub (`git push` works in this folder).
+## Online admin
+Open `https://www.lumioacademy.am/<ADMIN_PATH>` (the default key is in `api/admin.js`), sign in, edit, **Save**,
+check **Preview**, then **Publish to website**. The live site updates about a minute later.
 
-## Every time
-```
-npm run admin
-```
-Open http://localhost:8000/admin, sign in, make your changes and click **Save** on each tab.
-Check them in **Preview**, then click **Publish to website**. Stop the admin with Ctrl+C.
+### One-time setup (Vercel → Project → Settings → Environment Variables, Production)
+| Name | Value |
+|---|---|
+| `ADMIN_PASSWORD` | your admin password (8+ characters) |
+| `SESSION_SECRET` | random text, 32+ characters (`openssl rand -hex 32`) |
+| `GITHUB_TOKEN` | a GitHub fine-grained token: repository **Aram8/Lumio-CS** only, permission **Contents: Read and write** |
+| `ADMIN_USERNAME` | optional, default `admin` |
+| `ADMIN_PATH` | optional, 16 hex characters, changes the admin URL |
+
+Then **Deployments → ⋯ → Redeploy**. Keep these values only in Vercel — this repo is public.
+
+## Admin on your own computer (optional)
+`npm install`, copy `.env.example` to `.env` and set `ADMIN_PASSWORD`, then `npm run admin` and open
+http://localhost:8000/admin. Publish commits `data/` and `media/` from this folder and pushes to GitHub.
 
 ## Where things live
-- `data/content.json` — everything you edited in the admin (texts, links, slides, sections, banner)
+- `data/content.json` — everything edited in the admin (texts, links, slides, sections, banner)
 - `media/` — uploaded photos and videos (max 4 MB each; big photos are shrunk automatically)
-- `lib/index.template.html` — the page design; `index.html` is generated from it on Publish, don't edit it by hand
-- `admin/` — the local admin (server + page)
+- `lib/index.template.html` — the page design; `build.js` renders it into `public/index.html`
+- `lib/admin.html`, `lib/admin-api.js` — the admin page and API; `lib/store-github.js` / `lib/store-fs.js` — where it saves
+- `api/admin.js` — the online admin (Vercel function); `admin/server.js` — the computer admin
 
 ## Contact & booking form
-Form submissions are emailed by [Web3Forms](https://web3forms.com). The access key is set in the admin
-under **Links & contacts**; the emails go to the address that key was created with.
+Form submissions are emailed by [Web3Forms](https://web3forms.com). The access key is set in the admin under
+**Links & contacts**; the emails go to the address that key was created with.
