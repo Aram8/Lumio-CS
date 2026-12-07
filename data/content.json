@@ -1,0 +1,21 @@
+{
+  "texts": {
+    "en": {
+      "nav.about": "bout Us"
+    },
+    "hy": {},
+    "ru": {}
+  },
+  "links": {
+    "email": "lumioacademy@gmail.com",
+    "phone": "+374 (43) 611112",
+    "whatsapp": "+37443611112",
+    "instagram": "",
+    "facebook": "",
+    "telegram": "",
+    "formKey": "02a55c02-df8c-4710-b3cf-af550b2830eb"
+  },
+  "slides": null,
+  "announcement": null,
+  "sections": []
+}
