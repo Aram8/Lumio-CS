@@ -94,7 +94,7 @@
 <script>
 const app = document.getElementById('app');
 const el = (t, props = {}, ...kids) => { const n = document.createElement(t); Object.assign(n, props); kids.flat().forEach(k => n.append(k)); return n; };
-let tab = 'content';
+let tab = 'messages';
 let CT = null; // content state: {sections, defaults, edits:{en:{},hy:{},ru:{}}, links, linkFields}
 let dirty = false;
 const LANGS = [['en', 'English'], ['hy', 'Հայերեն'], ['ru', 'Русский']];
@@ -181,9 +181,9 @@ function shell() {
         el('a', { href: '/api/admin/preview', target: '_blank', textContent: 'Preview ↗', style: 'color:#fff;font-size:.9rem' }),
         el('a', { href: 'https://www.lumioacademy.am/', target: '_blank', textContent: 'Live site ↗', style: 'color:#fff;font-size:.9rem' }),
         el('button', { className: 'ghost', textContent: 'Sign out', onclick: async () => { await api('/api/admin/logout', { method: 'POST' }); showLogin(); } }))),
-    el('div', { className: 'tabs' }, tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
+    el('div', { className: 'tabs' }, tabBtn('messages', 'Messages'), tabBtn('content', 'Site content'), tabBtn('slides', 'Slides'), tabBtn('layout', 'Banner & sections'), tabBtn('media', 'Images & videos'), tabBtn('links', 'Links & contacts')),
     el('div', { id: 'pane' }));
-  ({ slides: renderSlides, layout: renderLayout, media: renderMedia }[tab] || renderEditor)();
+  ({ messages: renderMessages, slides: renderSlides, layout: renderLayout, media: renderMedia }[tab] || renderEditor)();
 }
 async function switchTab(t) {
   if (dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
@@ -444,6 +444,57 @@ async function renderLayout() {
     });
     main.append(el('div', { className: 'row' }, ...[['text', '+ Text + image'], ['banner', '+ Banner'], ['gallery', '+ Photo gallery']].map(([t, l]) => el('button', { textContent: l, onclick: () => { C.push({ id: '', type: t, visible: true, after: 'enroll', layout: 'left', image: '', images: [], title: emptyL3(), body: emptyL3(), buttonText: emptyL3(), buttonUrl: '' }); mark(); draw(); } }))));
   };
+  draw();
+}
+
+// ---------- Messages from the website form ----------
+async function renderMessages() {
+  const pane = document.getElementById('pane');
+  pane.replaceChildren(el('main', {}, el('div', { className: 'empty', textContent: 'Loading messages…' })));
+  const { data } = await api('/api/admin/messages');
+  const list = data.messages || [];
+  let filter = 'all';
+  const main = el('main');
+  pane.replaceChildren(main);
+  const LANG_NAME = { en: 'English', hy: 'Armenian', ru: 'Russian' };
+  const field = (label, value) => el('div', {}, el('span', { textContent: label + ': ' }), value);
+  const card = x => el('div', { className: 'card' + (x.read ? '' : ' new') },
+    el('div', { className: 'top' },
+      el('span', { className: 'name', textContent: x.name }),
+      el('span', { className: 'tag' + (x.type === 'booking' ? ' booking' : ''), textContent: x.type === 'booking' ? 'Booking' : 'Message' }),
+      x.read ? '' : el('span', { className: 'tag', textContent: 'New', style: 'background:#A9833E;color:#fff' }),
+      el('span', { className: 'time', textContent: new Date(x.at).toLocaleString() })),
+    el('div', { className: 'meta' },
+      field('Phone', el('a', { href: 'tel:' + x.phone.replace(/[^\d+]/g, ''), textContent: x.phone })),
+      field('Email', x.email ? el('a', { href: 'mailto:' + x.email, textContent: x.email }) : '—'),
+      x.subject ? field('Subject', x.subject) : '',
+      x.type === 'booking' ? field('Preferred time', x.date + ' at ' + x.time) : '',
+      field('Language', LANG_NAME[x.lang] || x.lang)),
+    x.message ? el('div', { className: 'msg', textContent: x.message }) : '',
+    el('div', { className: 'actions' },
+      el('button', { className: 'ghost', textContent: x.read ? 'Mark as new' : 'Mark as read', onclick: async e => {
+        e.target.disabled = true;
+        const { status, data: d } = await api('/api/admin/messages/' + x.id, { method: 'PATCH', body: JSON.stringify({ read: !x.read }) });
+        if (status === 200) { x.read = !x.read; draw(); } else { e.target.disabled = false; alert(d.error || 'Could not update the message'); }
+      } }),
+      el('button', { className: 'danger', textContent: 'Delete', onclick: async e => {
+        if (!confirm('Delete the message from ' + x.name + '? This cannot be undone.')) return;
+        e.target.disabled = true;
+        const { status, data: d } = await api('/api/admin/messages/' + x.id, { method: 'DELETE' });
+        if (status === 200) { list.splice(list.indexOf(x), 1); draw(); } else { e.target.disabled = false; alert(d.error || 'Could not delete the message'); }
+      } })));
+  function draw() {
+    const shown = list.filter(x => filter === 'all' || (filter === 'new' ? !x.read : x.type === filter));
+    const unread = list.filter(x => !x.read).length;
+    const sel = el('select', { onchange: e => { filter = e.target.value; draw(); } },
+      ...[['all', 'All messages'], ['new', 'New only'], ['contact', 'Contact messages'], ['booking', 'Bookings']].map(([v, l]) => el('option', { value: v, textContent: l, selected: v === filter })));
+    main.replaceChildren(
+      el('div', { className: 'bar' }, sel, el('button', { className: 'ghost', textContent: 'Refresh', onclick: renderMessages }),
+        el('span', { className: 'count', textContent: list.length + (list.length === 1 ? ' message' : ' messages') + (unread ? ', ' + unread + ' new' : '') })),
+      data.unreadable ? el('p', { className: 'hint', textContent: data.unreadable + ' older message(s) cannot be opened: they were saved before SESSION_SECRET was changed.' }) : '',
+      data.total > list.length + (data.unreadable || 0) ? el('p', { className: 'hint', textContent: 'Showing the newest ' + list.length + ' of ' + data.total + '. Delete old messages to see more.' }) : '',
+      ...(shown.length ? shown.map(card) : [el('div', { className: 'empty', textContent: list.length ? 'No messages match this filter.' : 'No messages yet. Messages and bookings sent through the form on your website appear here.' })]));
+  }
   draw();
 }
 

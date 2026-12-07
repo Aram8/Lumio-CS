@@ -30,5 +30,9 @@ http://localhost:8000/admin. Publish commits `data/` and `media/` from this fold
 - `api/admin.js` — the online admin (Vercel function); `admin/server.js` — the computer admin
 
 ## Contact & booking form
-Form submissions are emailed by [Web3Forms](https://web3forms.com). The access key is set in the admin under
-**Links & contacts**; the emails go to the address that key was created with.
+Every form submission is saved to the admin's **Messages** tab and also emailed by [Web3Forms](https://web3forms.com)
+(the access key is set under **Links & contacts**; emails go to the address that key was created with).
+
+Messages are stored on the GitHub branch `site-messages`, one encrypted file each (AES-256-GCM, key derived from
+`SESSION_SECRET`), so nobody can read them in the public repo. If you change `SESSION_SECRET`, older messages can no
+longer be opened. The branch is never deployed or published. The computer admin keeps them in `.messages/` (not in git).

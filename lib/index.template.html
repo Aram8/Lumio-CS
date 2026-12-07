@@ -1233,12 +1233,14 @@
         if(mode==='booking'){ payload['Preferred date'] = body.date; payload['Preferred time'] = body.time; }
         payload.Message = body.message || '—'; payload.Language = body.lang;
         if(body.email) payload.replyto = body.email;
-        try{
-          const r = await fetch('https://api.web3forms.com/submit', { method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify(payload) });
-          const data = await r.json().catch(()=>({}));
-          if(r.ok && data.success){ form.reset(); status.className='enroll-status ok'; status.textContent=t('ok'); }
-          else { status.className='enroll-status err'; status.textContent=t('fail'); }
-        }catch(_){ status.className='enroll-status err'; status.textContent=t('fail'); }
+        // Saved to the admin (Messages tab) and emailed; it counts as sent if either works.
+        const saved = fetch('/api/admin/message', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...body, type: mode }) })
+          .then(r => r.ok).catch(() => false);
+        const mailed = fetch('https://api.web3forms.com/submit', { method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify(payload) })
+          .then(async r => { const data = await r.json().catch(()=>({})); return r.ok && !!data.success; }).catch(() => false);
+        const [a, b] = await Promise.all([saved, mailed]);
+        if(a || b){ form.reset(); status.className='enroll-status ok'; status.textContent=t('ok'); }
+        else { status.className='enroll-status err'; status.textContent=t('fail'); }
         btn.disabled=false; setBtnLabel();
       });
     })();
