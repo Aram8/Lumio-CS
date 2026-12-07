@@ -103,8 +103,27 @@ async function api(path, opts) {
   const r = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
   let data = {}; try { data = await r.json(); } catch (_) {}
   if (r.status === 401 && !path.endsWith('/login')) { showLogin(); throw new Error('auth'); }
+  // A page could not load its data: show the server's message instead of "Loading…" forever.
+  if (r.status >= 500 && (!opts || !opts.method || opts.method === 'GET') && !path.endsWith('/status')) {
+    const msg = data.error || `The server answered with error ${r.status}.`;
+    showServerError(msg);
+    throw Object.assign(new Error(msg), { shown: true });
+  }
   return { status: r.status, data };
 }
+function showServerError(msg) {
+  const pane = document.getElementById('pane');
+  if (!pane) { alert(msg); return; }
+  const hint = /GITHUB_TOKEN|GitHub 40[134]/.test(msg)
+    ? 'The admin cannot reach GitHub. In Vercel → Settings → Environment Variables, check GITHUB_TOKEN (a token with access to Aram8/Lumio-CS and "Contents: Read and write"), then redeploy.'
+    : 'Try again in a minute. If it keeps happening, send this message to your developer.';
+  pane.replaceChildren(el('main', {}, el('div', { className: 'card', style: 'border-left:4px solid #a12' },
+    el('div', { className: 'name', textContent: 'Could not load this page', style: 'color:#a12;margin-bottom:8px' }),
+    el('div', { className: 'msg', textContent: msg }),
+    el('p', { className: 'hint', textContent: hint, style: 'margin:10px 0 0' }),
+    el('button', { textContent: 'Try again', style: 'margin-top:12px', onclick: () => shell() }))));
+}
+window.addEventListener('unhandledrejection', e => { if (e.reason && (e.reason.shown || e.reason.message === 'auth')) e.preventDefault(); });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 function showLogin(msg) {
@@ -117,7 +136,7 @@ function showLogin(msg) {
     try {
       const { status, data } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: un.value, password: pw.value }) });
       if (status === 200) start(); else err.textContent = data.error || 'Login failed';
-    } catch (e) { if (e.message !== 'auth') err.textContent = 'Cannot reach the server. Is it running?'; }
+    } catch (e) { if (e.message !== 'auth') err.textContent = 'Cannot reach the server. Please try again.'; }
   };
   pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   app.append(el('div', { className: 'login' }, el('h2', { textContent: 'Lumio Admin', style: 'margin:0 0 6px' }), el('div', { textContent: 'Sign in to manage your site', style: 'color:#5A6678;font-size:.9rem' }), un, pw, err, el('button', { textContent: 'Sign in', onclick: go })));
@@ -133,6 +152,7 @@ async function refreshStatus() {
   try {
     const { data } = await api('/api/admin/status');
     if (!pubMsg || pubBtn.disabled) return;
+    if (!data.ok) { pubMsg.textContent = 'Cannot check the live site right now'; pubMsg.style.color = '#F3B0B0'; return; }
     pubMsg.textContent = data.unpublished ? 'You have changes that are not on the live site yet' : 'Live site is up to date';
     pubMsg.style.color = data.unpublished ? '#F3D08A' : 'rgba(255,255,255,.7)';
   } catch (_) {}
@@ -145,7 +165,7 @@ async function publishSite() {
     const { data } = await api('/api/admin/publish', { method: 'POST' });
     if (data.ok) { pubMsg.textContent = data.message; pubMsg.style.color = '#9BE3B4'; }
     else alert(data.error || 'Publishing failed');
-  } catch (e) { if (e.message !== 'auth') alert('Could not reach the admin server. Is it still running?'); }
+  } catch (e) { if (e.message !== 'auth' && !e.shown) alert('Could not reach the admin server. Please try again.'); }
   pubBtn.disabled = false; pubBtn.textContent = 'Publish to website';
   if (!pubMsg.textContent) refreshStatus();
 }
