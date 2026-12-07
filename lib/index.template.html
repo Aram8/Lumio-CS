@@ -542,6 +542,9 @@
     background:transparent; border:1px solid var(--line); border-radius:2px; transition:border-color .2s;
   }
   .enroll-form textarea{ min-height:110px; resize:vertical; }
+  .enroll-form .phone-row{ display:flex; gap:8px; }
+  .enroll-form .phone-row select{ width:auto; flex:0 0 auto; max-width:46%; padding-right:8px; }
+  .enroll-form .phone-row input{ flex:1 1 auto; min-width:0; }
   .enroll-form input:focus, .enroll-form select:focus, .enroll-form textarea:focus{ outline:none; border-color:var(--brass); }
   .enroll-form option{ background:var(--paper); color:var(--text); }
   .enroll-form .bad{ border-color:#c0392b; }
@@ -909,7 +912,7 @@
       </div>
       <form class="enroll-form" id="enrollForm" data-mode="contact" novalidate>
         <div><label for="f-name" data-i18n="enroll.name">Full name</label><input id="f-name" name="name" type="text" autocomplete="name" maxlength="100" required></div>
-        <div><label for="f-phone" data-i18n="enroll.phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></div>
+        <div><label for="f-phone" data-i18n="enroll.phone">Phone</label><div class="phone-row"><select id="f-code" name="code" aria-label="Country code" autocomplete="tel-country-code"><option value="+374">🇦🇲 +374</option></select><input id="f-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="30" placeholder="77 123456" required></div></div>
         <div><label for="f-email" data-i18n="enroll.email">Email (optional)</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120"></div>
         <div><label for="f-subject" data-i18n="enroll.subject">Subject</label>
           <select id="f-subject" name="subject">
@@ -1197,6 +1200,12 @@
       const modeOf = () => form.dataset.mode;
       const d = new Date(); const iso = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       form.date.min = iso;
+      // Country code picker for the phone number (Armenia first).
+      const CODES = [['AM','+374'],['RU','+7'],['GE','+995'],['US','+1'],['FR','+33'],['DE','+49'],['GB','+44'],['UA','+380'],['BY','+375'],['KZ','+7'],['IR','+98'],['AE','+971'],['LB','+961'],['SY','+963'],['IL','+972'],['GR','+30'],['IT','+39'],['ES','+34'],['NL','+31'],['BE','+32'],['PL','+48'],['CZ','+420'],['AT','+43'],['CH','+41'],['SE','+46'],['CA','+1'],['AR','+54'],['BR','+55'],['AU','+61'],['CN','+86'],['KR','+82'],['JP','+81'],['IN','+91'],['EG','+20'],['TR','+90']];
+      const flag = cc => String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0)));
+      form.code.replaceChildren(...CODES.map(([cc, code]) => { const o = document.createElement('option'); o.value = code; o.textContent = flag(cc) + ' ' + code; o.title = cc; return o; }));
+      // "+..." typed by the visitor wins; otherwise add the chosen code and drop a leading 0 (e.g. 077 123456 → +374 77 123456).
+      const fullPhone = () => { const v = form.phone.value.trim(); if(!v) return ''; if(v[0] === '+') return v; if(/^00\d/.test(v)) return '+' + v.slice(2); return form.code.value + ' ' + v.replace(/^0+(?=\d)/, ''); };
       function setBtnLabel(){ const key = modeOf()==='booking' ? 'enroll.book' : 'enroll.send'; btn.setAttribute('data-i18n', key); btn.textContent = t(key==='enroll.book'?'book':'send'); }
       document.querySelectorAll('.enroll-tab').forEach(tab => tab.addEventListener('click', () => {
         document.querySelectorAll('.enroll-tab').forEach(x => x.classList.toggle('active', x===tab));
@@ -1207,7 +1216,8 @@
         const bad = [];
         b.name = b.name.trim(); b.phone = b.phone.trim(); b.email = b.email.trim(); b.subject = b.subject.trim(); b.message = b.message.trim();
         if(b.name.length < 2) bad.push('name');
-        if(!/^[+\d][\d\s()\-]{5,}$/.test(b.phone)) bad.push('phone');
+        const pd = b.phone.replace(/\D/g,'').length;
+        if(!/^\+\d[\d\s()\-]+$/.test(b.phone) || pd < 8 || pd > 15) bad.push('phone');
         if(b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) bad.push('email');
         if(mode==='contact' && b.message.length < 3) bad.push('message');
         if(mode==='booking'){
@@ -1221,7 +1231,7 @@
         form.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
         status.className='enroll-status'; status.textContent='';
         const mode = modeOf();
-        const body = { name:form.name.value, phone:form.phone.value, email:form.email.value, subject:form.subject.value, message:form.message.value, website:form.website.value, lang:lang() };
+        const body = { name:form.name.value, phone:fullPhone(), email:form.email.value, subject:form.subject.value, message:form.message.value, website:form.website.value, lang:lang() };
         if(mode==='booking'){ body.date=form.date.value; body.time=form.time.value; }
         btn.disabled = true; btn.textContent = t('sending');
         const errs = check(body, mode);
