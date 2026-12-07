@@ -11,7 +11,7 @@
     { "source": "/media/:name", "destination": "/api/admin?p=file/:name" }
   ],
   "git": {
-    "deploymentEnabled": { "site-draft": false }
+    "deploymentEnabled": { "site-draft": false, "site-messages": false }
   },
   "headers": [
     {
