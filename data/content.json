@@ -1,6 +1,8 @@
 {
   "texts": {
-    "en": {},
+    "en": {
+      "nav.about": "bout Us"
+    },
     "hy": {},
     "ru": {}
   },
