@@ -20,6 +20,22 @@ const keyOk = k => KEY_RE.test(String(k || '')) && crypto.timingSafeEqual(Buffer
 module.exports = async (req, res) => {
   const p = core.route(req);
   try {
+    // Setup check: says which settings exist (never their values) and which code is running.
+    if (p === 'health' && req.method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store');
+      return core.json(res, 200, {
+        ok: true,
+        commit: (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || null,
+        branch: process.env.VERCEL_GIT_COMMIT_REF || null,
+        environment: process.env.VERCEL_ENV || null,
+        settings: {
+          ADMIN_PASSWORD: core.env('ADMIN_PASSWORD').length >= 8,
+          SESSION_SECRET: core.env('SESSION_SECRET').length >= 16,
+          GITHUB_TOKEN: core.env('GITHUB_TOKEN').length > 20,
+          ADMIN_PATH_custom: KEY_RE.test(core.env('ADMIN_PATH')),
+        },
+      });
+    }
     if (p === 'page' && req.method === 'GET') {
       const k = (req.query && req.query.k) || new URL(req.url, 'http://x').searchParams.get('k');
       if (!keyOk(k)) return core.send(res, 404, 'Not found', 'text/plain; charset=utf-8');
